@@ -1,6 +1,6 @@
 export interface WxSession {
   chat: string;
-  chat_type: 'private' | 'group';
+  chat_type: 'private' | 'group' | 'folded' | 'official_account';
   is_group: boolean;
   last_msg_type: string;
   last_sender: string;
@@ -28,7 +28,7 @@ export interface WxStatsType {
 
 export interface WxStats {
   chat: string;
-  chat_type: 'private' | 'group';
+  chat_type: 'private' | 'group' | 'folded' | 'official_account';
   is_group: boolean;
   username: string;
   total: number;

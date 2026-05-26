@@ -3,7 +3,7 @@ import { wxSessions } from './wx';
 
 export async function syncContacts(db: Database.Database): Promise<number> {
   const sessions = await wxSessions(500);
-  const privates = sessions.filter((s) => !s.is_group);
+  const privates = sessions.filter((s) => s.chat_type === 'private');
 
   const upsert = db.prepare(`
     INSERT INTO contact (wxid, display_name, first_seen, last_seen)

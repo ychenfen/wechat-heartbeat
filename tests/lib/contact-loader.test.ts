@@ -21,8 +21,9 @@ describe('syncContacts', () => {
 
   it('only inserts is_group=false contacts', async () => {
     (wxSessions as any).mockResolvedValue([
-      { chat: 'Alice', username: 'alice_id', is_group: false, timestamp: 1700000000 },
-      { chat: 'Group A', username: 'group_id', is_group: true, timestamp: 1700000000 },
+      { chat: 'Alice', username: 'alice_id', is_group: false, chat_type: 'private', timestamp: 1700000000 },
+      { chat: 'Group A', username: 'group_id', is_group: true, chat_type: 'group', timestamp: 1700000000 },
+      { chat: '公众号X', username: 'gh_test', is_group: false, chat_type: 'official_account', timestamp: 1700000000 },
     ]);
     await syncContacts(db);
     const rows = db.prepare('SELECT * FROM contact').all();
@@ -32,11 +33,11 @@ describe('syncContacts', () => {
 
   it('upserts on existing wxid (updates last_seen)', async () => {
     (wxSessions as any).mockResolvedValueOnce([
-      { chat: 'Alice', username: 'alice_id', is_group: false, timestamp: 1700000000 },
+      { chat: 'Alice', username: 'alice_id', is_group: false, chat_type: 'private', timestamp: 1700000000 },
     ]);
     await syncContacts(db);
     (wxSessions as any).mockResolvedValueOnce([
-      { chat: 'Alice', username: 'alice_id', is_group: false, timestamp: 1800000000 },
+      { chat: 'Alice', username: 'alice_id', is_group: false, chat_type: 'private', timestamp: 1800000000 },
     ]);
     await syncContacts(db);
     const row = db.prepare('SELECT * FROM contact WHERE wxid=?').get('alice_id') as any;
