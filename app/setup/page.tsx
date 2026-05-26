@@ -1,22 +1,21 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { CheckCircle2, Database, ShieldCheck, UserRound, Wrench } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Database, ShieldCheck, UserRound } from 'lucide-react';
 
 type SetupStatus = {
   ok: boolean;
   dataDir: string;
   configured: boolean;
-  config: { myNicknames: string[]; demoMode: boolean; privacyConfirmed: boolean; defaultSyncDays: number };
-  checks: { wxInstalled: boolean; wxDaemonRunning: boolean; wxDaemonPid: number | null };
+  config: { myNicknames: string[]; privacyConfirmed: boolean; setupCompleted: boolean };
+  checks: { wxInstalled: boolean; wxDaemonRunning: boolean; wxDaemonPid: number | null; deepseekConfigured: boolean };
 };
 
 export default function SetupPage() {
   const [status, setStatus] = useState<SetupStatus | null>(null);
   const [names, setNames] = useState('');
-  const [demoMode, setDemoMode] = useState(false);
   const [privacyConfirmed, setPrivacyConfirmed] = useState(false);
-  const [defaultSyncDays, setDefaultSyncDays] = useState(7);
+  const [deepseekOk, setDeepseekOk] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -26,10 +25,12 @@ export default function SetupPage() {
       const json = (await res.json()) as SetupStatus;
       setStatus(json);
       setNames(json.config.myNicknames.join(', '));
-      setDemoMode(json.config.demoMode);
       setPrivacyConfirmed(json.config.privacyConfirmed);
-      setDefaultSyncDays(json.config.defaultSyncDays ?? 7);
     })();
+    fetch('/api/setup/check-deepseek', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => setDeepseekOk(!!j.ok))
+      .catch(() => setDeepseekOk(false));
   }, []);
 
   async function submit() {
@@ -41,9 +42,8 @@ export default function SetupPage() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
           myNicknames: names.split(',').map((name) => name.trim()).filter(Boolean),
-          demoMode,
           privacyConfirmed,
-          defaultSyncDays,
+          setupCompleted: true,
         }),
       });
       const json = await res.json();
@@ -57,68 +57,98 @@ export default function SetupPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[var(--bg)] px-6 py-8 text-[var(--text)]">
-      <div className="mx-auto max-w-4xl">
-        <div className="report-kicker">WeChat Radar Setup</div>
-        <h1 className="mt-2 text-[28px] font-semibold">配置微信雷达</h1>
-        <p className="mt-2 text-[13px] leading-relaxed text-[var(--text-2)]">
-          首次运行需要确认本地环境、填写你的微信名，并选择是否使用示例数据。所有数据默认保存在本机。
+    <main className="min-h-screen bg-amber-50/30 px-6 py-12 text-gray-800">
+      <div className="mx-auto max-w-2xl">
+        <div className="text-xs uppercase tracking-wide text-gray-500">Heartbeat Setup</div>
+        <h1 className="mt-2 text-2xl font-light">配置心电图</h1>
+        <p className="mt-3 text-sm leading-relaxed text-gray-600">
+          心电图是本地私聊情感工具，帮你看见关系里谁让你温暖、谁让你消耗。首次使用前请确认下面几项。
         </p>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <section className="card p-5">
-            <SectionTitle icon={<Wrench size={15} />} title="环境检查" />
-            <CheckRow label="wx-cli" ok={status?.checks.wxInstalled ?? false} detail={status?.checks.wxInstalled ? '已安装' : '未检测到 wx 命令'} />
-            <CheckRow label="wx-daemon" ok={status?.checks.wxDaemonRunning ?? false} detail={status?.checks.wxDaemonRunning ? `运行中 PID ${status?.checks.wxDaemonPid ?? ''}` : '未运行，可先使用 demo 模式'} />
-            <CheckRow label="数据目录" ok detail={status?.dataDir ?? '加载中'} />
-          </section>
+        {deepseekOk === false && (
+          <div className="mt-6 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+            <div>
+              <div className="font-medium">DeepSeek API key 未配置</div>
+              <div className="mt-1 text-xs text-red-600">
+                请编辑项目根目录的 <code className="rounded bg-red-100 px-1">.env.local</code>，把
+                <code className="mx-1 rounded bg-red-100 px-1">DEEPSEEK_API_KEY</code> 设为你的 key，然后重启 dev server。
+              </div>
+            </div>
+          </div>
+        )}
+        {deepseekOk === true && (
+          <div className="mt-6 flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+            <CheckCircle2 size={16} />
+            <span>DeepSeek API key 已配置</span>
+          </div>
+        )}
 
-          <section className="card p-5">
-            <SectionTitle icon={<UserRound size={15} />} title="你的微信名" />
-            <label className="mt-3 block text-[12px] text-[var(--text-3)]">多个名称用英文逗号分隔</label>
+        <section className="mt-6 rounded-md border border-amber-200 bg-amber-50/60 p-5">
+          <div className="flex items-center gap-2 text-sm font-medium text-amber-900">
+            <ShieldCheck size={15} />
+            隐私告知
+          </div>
+          <p className="mt-3 text-sm leading-relaxed text-amber-900/80">
+            心电图会把你的私聊内容发送到 DeepSeek 服务器进行 AI 分析。请确认你能接受。如不想接受，请改用本地 Ollama 方案（暂不支持）。
+          </p>
+          <p className="mt-2 text-xs leading-relaxed text-amber-900/70">
+            本地数据存于 <code className="rounded bg-amber-100 px-1">{status?.dataDir ?? '~/.heartbeat'}</code>，不会上传到第三方。只有调用 AI 评分/事件抽取时，对应私聊片段会发到 DeepSeek。
+          </p>
+          <label className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-amber-900">
             <input
-              value={names}
-              onChange={(e) => setNames(e.target.value)}
-              placeholder="张三, San Zhang, zhangsan"
-              className="control-surface mt-2 w-full rounded-md px-3 py-2 text-[13px] outline-none"
+              className="mt-1"
+              type="checkbox"
+              checked={privacyConfirmed}
+              onChange={(e) => setPrivacyConfirmed(e.target.checked)}
             />
-            <p className="mt-2 text-[11px] text-[var(--text-3)]">用于识别 @我的、自己相关讨论和提醒。</p>
-          </section>
+            <span>我已理解并接受上述说明。</span>
+          </label>
+        </section>
 
-          <section className="card p-5">
-            <SectionTitle icon={<Database size={15} />} title="数据模式" />
-            <label className="mt-4 flex items-center gap-2 text-[13px]">
-              <input type="checkbox" checked={demoMode} onChange={(e) => setDemoMode(e.target.checked)} />
-              使用示例数据体验
-            </label>
-            <label className="mt-4 block text-[12px] text-[var(--text-3)]">首次同步天数</label>
-            <select
-              value={defaultSyncDays}
-              onChange={(e) => setDefaultSyncDays(Number(e.target.value))}
-              className="control-surface mt-2 rounded-md px-3 py-2 text-[13px] outline-none"
-            >
-              <option value={1}>最近 1 天</option>
-              <option value={7}>最近 7 天</option>
-              <option value={30}>最近 30 天</option>
-              <option value={365}>最近 365 天</option>
-            </select>
-          </section>
+        <section className="mt-4 rounded-md border border-gray-200 bg-white p-5">
+          <div className="flex items-center gap-2 text-sm font-medium text-gray-800">
+            <UserRound size={15} />
+            你的微信名
+          </div>
+          <label className="mt-2 block text-xs text-gray-500">多个名称用英文逗号分隔。用来识别哪些消息是你发出的。</label>
+          <input
+            value={names}
+            onChange={(e) => setNames(e.target.value)}
+            placeholder="张三, San Zhang, zhangsan"
+            className="mt-2 w-full rounded-md border border-gray-300 px-3 py-2 text-sm outline-none focus:border-amber-400"
+          />
+          <p className="mt-2 text-xs text-gray-400">
+            也可以通过 <code className="rounded bg-gray-100 px-1">.env.local</code> 的
+            <code className="mx-1 rounded bg-gray-100 px-1">WECHAT_RADAR_MY_NAMES</code> 设置。
+          </p>
+        </section>
 
-          <section className="card p-5">
-            <SectionTitle icon={<ShieldCheck size={15} />} title="隐私确认" />
-            <label className="mt-4 flex items-start gap-2 text-[13px] leading-relaxed">
-              <input className="mt-1" type="checkbox" checked={privacyConfirmed} onChange={(e) => setPrivacyConfirmed(e.target.checked)} />
-              <span>我理解聊天数据会存储在本地 SQLite 中，不会自动上传；我会自行确认数据读取和处理符合相关规则。</span>
-            </label>
-          </section>
-        </div>
+        <section className="mt-4 rounded-md border border-gray-200 bg-white p-5">
+          <div className="flex items-center gap-2 text-sm font-medium text-gray-800">
+            <Database size={15} />
+            环境检查
+          </div>
+          <CheckRow label="wx-cli" ok={status?.checks.wxInstalled ?? false} detail={status?.checks.wxInstalled ? '已安装' : '未检测到 wx 命令'} />
+          <CheckRow label="wx-daemon" ok={status?.checks.wxDaemonRunning ?? false} detail={status?.checks.wxDaemonRunning ? `运行中 PID ${status?.checks.wxDaemonPid ?? ''}` : '未运行'} />
+          <CheckRow label="DeepSeek key" ok={status?.checks.deepseekConfigured ?? false} detail={status?.checks.deepseekConfigured ? '已配置' : '未配置'} />
+        </section>
 
-        {error && <div className="mt-4 text-[13px] text-[var(--danger)]">{error}</div>}
+        {error && <div className="mt-4 text-sm text-red-600">{error}</div>}
 
         <div className="mt-6 flex justify-end gap-2">
-          <button className="btn" onClick={() => window.location.href = '/'}>稍后再说</button>
-          <button className="btn btn-primary" disabled={busy || !privacyConfirmed} onClick={submit}>
-            {busy ? '保存中…' : '完成配置'}
+          <button
+            className="rounded-md border border-gray-300 px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
+            onClick={() => (window.location.href = '/')}
+          >
+            稍后再说
+          </button>
+          <button
+            className="rounded-md bg-amber-500 px-4 py-2 text-sm text-white shadow-sm hover:bg-amber-600 disabled:cursor-not-allowed disabled:bg-gray-300"
+            disabled={busy || !privacyConfirmed}
+            onClick={submit}
+          >
+            {busy ? '保存中…' : '完成 setup'}
           </button>
         </div>
       </div>
@@ -126,16 +156,12 @@ export default function SetupPage() {
   );
 }
 
-function SectionTitle({ icon, title }: { icon: React.ReactNode; title: string }) {
-  return <div className="flex items-center gap-1.5 text-[14px] font-semibold text-[var(--text)]">{icon}{title}</div>;
-}
-
 function CheckRow({ label, ok, detail }: { label: string; ok: boolean; detail: string }) {
   return (
-    <div className="mt-3 flex items-center justify-between gap-3 text-[13px]">
-      <span className="text-[var(--text-2)]">{label}</span>
-      <span className="flex min-w-0 items-center gap-1.5 text-right text-[12px] text-[var(--text-3)]">
-        <CheckCircle2 size={13} className={ok ? 'text-[var(--accent)]' : 'text-[var(--text-3)]'} />
+    <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+      <span className="text-gray-600">{label}</span>
+      <span className="flex min-w-0 items-center gap-1.5 text-right text-xs text-gray-500">
+        <CheckCircle2 size={13} className={ok ? 'text-emerald-500' : 'text-gray-300'} />
         <span className="truncate">{detail}</span>
       </span>
     </div>

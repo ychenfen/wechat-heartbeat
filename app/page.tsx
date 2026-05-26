@@ -21,6 +21,24 @@ export default function Home() {
       .catch((e) => { setErr(String(e)); setLoading(false); });
   }, []);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (!('Notification' in window)) return;
+    if (Notification.permission === 'default') {
+      void Notification.requestPermission();
+    }
+    if (Notification.permission !== 'granted') return;
+    fetch('/api/notify-check').then((r) => r.json()).then((j) => {
+      if (!j.ok) return;
+      j.dormantHighNourish.forEach((c: any) => {
+        new Notification('久未联系', { body: `${c.display_name} 是你常感到温暖的人，14 天没说话了` });
+      });
+      j.newImportant.forEach((s: any) => {
+        new Notification('重要时刻', { body: `和 ${s.display_name} 刚有一段被标为"重要"的对话` });
+      });
+    }).catch(() => {});
+  }, []);
+
   return (
     <main className="min-h-screen bg-amber-50/30">
       <div className="max-w-3xl mx-auto px-6 py-12">

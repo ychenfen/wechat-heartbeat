@@ -1,7 +1,6 @@
-# WeChat Radar
+# Heartbeat（心电图）
 
-> 群太多，真正有价值的消息却总是被淹没。
-> WeChat Radar turns noisy WeChat groups into a local-first intelligence dashboard.
+> Heartbeat 是 wechat-radar 改造的本地私聊情感工具，让你看见关系的滋养与消耗、情绪轨迹、值得回看的时刻。
 
 [![GitHub stars](https://img.shields.io/github/stars/joeseesun/wechat-radar?style=social)](https://github.com/joeseesun/wechat-radar/stargazers)
 [![GitHub forks](https://img.shields.io/github/forks/joeseesun/wechat-radar?style=social)](https://github.com/joeseesun/wechat-radar/network/members)
@@ -21,16 +20,20 @@
 
 ## 中文
 
-WeChat Radar 是一个本地优先的微信群聊情报看板。它把群消息、话题、链接、@我的消息和高信号人物聚合成一个可按日期查看的工作台。
+Heartbeat 是一个本地私聊情感工具。它读取你和每个微信好友的私聊历史，识别哪些对话让你温暖、哪些让你消耗，并把值得回看的时刻沉淀下来。
 
-你得到的不是“聊天记录列表”，而是每天可以直接处理的情报：
+你得到的不是"聊天记录列表"，而是关系层面的洞察：
 
-- 今日优先看：消息、文章、工具、异动分区展示
-- 话题雷达：用 Codex CLI 按天聚合跨群话题
-- 链接情报：文章/工具资源去重，生成可读标题
-- 群日报：每天活跃群可生成摘要报告，方便复制给 AI 继续处理
-- 本地存储：聊天数据落到你自己的 SQLite，不上传到第三方服务
-- 明暗主题：默认奶白色浅色主题，也支持深色模式
+- 今日心电：基于 AI 评分挑出最值得看的 3-5 个人
+- 滋养 / 消耗标记：每段会话可手动标记，AI 也会自动打标
+- 情绪轨迹：以时间线和图表呈现一段关系的起伏
+- 关键事件：自动抽取道歉、承诺、冲突、关心等高信号片段
+- 本地存储：私聊数据存于 `~/.heartbeat/heart.db`，不传第三方
+- 浏览器通知：14 天未联系的高滋养联系人、被标为"重要"的新会话会提醒
+
+## AI
+
+Heartbeat 依赖 DeepSeek API 做会话打分和事件抽取。你需要在 `.env.local` 配置 `DEEPSEEK_API_KEY`，否则推荐、事件、自动打标功能不可用。**请注意：相关私聊片段会发送到 DeepSeek 服务器**，请确认你能接受再使用。
 
 ## 快速开始
 
@@ -42,7 +45,7 @@ pnpm rebuild better-sqlite3
 pnpm dev
 ```
 
-打开 [http://localhost:3000](http://localhost:3000)。首次进入会跳到 `/setup`，按页面提示填写你的微信名、确认隐私说明，也可以先启用 demo 数据体验。
+打开 [http://localhost:3000](http://localhost:3000)。首次进入请先访问 `/setup` 配置你的微信名、确认 DeepSeek 隐私说明。
 
 ## 前置条件
 
@@ -59,9 +62,9 @@ wx-cli 可参考原项目安装与初始化：[jackwener/wx-cli](https://github.
 
 ## 配置
 
-默认数据目录是 `~/.wechat-radar/`，不会写进项目目录。
+默认数据目录是 `~/.heartbeat/`，不会写进项目目录。
 
-你可以用环境变量覆盖：
+复制环境变量模板：
 
 ```bash
 cp .env.example .env.local
@@ -70,52 +73,46 @@ cp .env.example .env.local
 常用配置：
 
 ```bash
-WECHAT_RADAR_DATA_DIR=~/.wechat-radar
+DEEPSEEK_API_KEY=sk-xxx          # 必填，否则 AI 功能不可用
+DEEPSEEK_BASE_URL=https://api.deepseek.com/v1
+HEART_DB_PATH=~/.heartbeat/heart.db
 WECHAT_RADAR_MY_NAMES=张三,San Zhang,zhangsan
-WECHAT_RADAR_DEMO=0
-WECHAT_RADAR_CODEX_MODEL=
 ```
 
-也可以直接在 `/setup` 页面配置。配置会写入 `~/.wechat-radar/config.json`。
+`/setup` 页面会把微信名、隐私确认写入本地 config。
 
 ## 使用方式
 
-1. 进入首页，选择日期或时间范围。
-2. 点击“重扫”同步当前范围消息。
-3. 点击“全量同步”拉取更长历史。
-4. 打开“话题雷达”查看跨群主题。
-5. 打开“链接情报”查看文章和工具资源。
-6. 在活跃群列表点击“日报”查看单群日报。
-
-你可以这样和 AI 配合：
-
-- “把今天所有 Codex 相关话题整理成一篇博客大纲。”
-- “复制这个群日报，帮我提炼值得回复的机会。”
-- “把链接情报里的工具做成一张试用优先级表。”
+1. 进入首页 `/`，看「今日心电」推荐的 3-5 个人。
+2. 点击卡片进入联系人详情，查看情绪轨迹、滋养/消耗统计、关键事件。
+3. 进入单个会话详情，给会话打标（滋养 / 消耗 / 重要）。
+4. `/contacts` 浏览所有私聊联系人，按最近活跃排序。
+5. 点击「重扫」从 wx-cli 拉取最新私聊消息并触发 AI 打分。
 
 ## 数据与隐私
 
-WeChat Radar 默认只在本机读写数据：
+Heartbeat 在本机存储数据，但 AI 调用会把私聊片段发送到 DeepSeek：
 
-- `~/.wechat-radar/radar.db`：SQLite 主数据库
-- `~/.wechat-radar/config.json`：本地配置
-- `~/.wechat-radar/backups/`：可选备份
+- `~/.heartbeat/heart.db`：SQLite 主数据库（contact / session / mark / event 表）
+- `~/.heartbeat/config.json`：本地配置（微信名 / 隐私确认）
+- DeepSeek API：会话评分和事件抽取时，对应片段以 HTTPS 发到 `api.deepseek.com`
 
 安全设计：
 
 - wx-cli 调用使用 `child_process.execFile` 参数数组，不拼 shell
 - SQLite 使用 prepared statements
 - 页面只以 React 文本节点渲染聊天内容
-- 不把微信密钥、会话、数据库、模型缓存提交进仓库
+- 不把微信密钥、会话、数据库、API key 提交进仓库
+- `.env.local` 在 `.gitignore` 中
 
 重要风险提示：
 
 - 建议使用注册半年以上的小号或测试号，不建议使用主力微信号。
-- 当前只建议读取历史聊天记录，用于本地检索、聚合和摘要。
-- 不建议读取朋友圈，也不要自动点赞、评论、发消息、加好友、改资料或做任何写入/社交操作。
-- 已测试通过的微信版本是 `4.1.9.58`；不建议在更高版本上贸然测试，版本变化可能带来不可预期的账号风险。
-- 请确认你的使用方式符合微信客户端规则、当地法律、群成员隐私预期和你所在组织的合规要求。
-- 不要把包含真实聊天内容的数据库或截图上传到公开仓库。
+- 私聊内容会发送到 DeepSeek 服务器，请确认你能接受。涉及他人隐私的对话请慎重。
+- 当前只建议读取历史聊天记录，不要自动点赞、评论、发消息、加好友、改资料或做任何写入操作。
+- 已测试通过的微信版本是 `4.1.9.58`；不建议在更高版本上贸然测试。
+- 请确认你的使用方式符合微信客户端规则、当地法律、对话另一方的隐私预期和你所在组织的合规要求。
+- 不要把包含真实私聊内容的数据库或截图上传到公开仓库。
 
 ## 免责声明与禁止事项
 
@@ -130,9 +127,9 @@ WeChat Radar 默认只在本机读写数据：
 ## 项目结构
 
 ```text
-app/                 Next.js App Router 页面与 API
-components/          看板、侧边栏、图表、消息渲染组件
-lib/                 wx-cli 封装、SQLite、话题/链接聚合逻辑
+app/                 Next.js App Router 页面与 API（首页/contacts/detail/session/setup）
+components/          HeartCard / MarkButtons / EmotionChart / EventTimeline / ContactRow
+lib/                 wx-cli 封装、heart.db、AI 客户端（DeepSeek）、session-segmenter
 scripts/             本地维护脚本
 docs/assets/         README 图片与公开素材
 ```
@@ -143,9 +140,9 @@ docs/assets/         README 图片与公开素材
 | --- | --- |
 | `wx daemon 未运行` | 先运行 `wx daemon start`，再刷新页面。 |
 | `better-sqlite3` native 模块报错 | 运行 `pnpm rebuild better-sqlite3`。 |
-| 首页没有数据 | 先完成 `/setup`，确认 `wx sessions --json` 有输出，然后点击“重扫”。 |
-| 话题雷达为空 | 打开对应日期会自动构建；也可以点击“构建话题”。需要本机可运行 `codex`。 |
-| 不想读取真实微信 | 在 `/setup` 勾选 demo 模式，或设置 `WECHAT_RADAR_DEMO=1`。 |
+| 首页空白 | 先完成 `/setup`，确认 `.env.local` 有 `DEEPSEEK_API_KEY`，再点击「重扫」拉取私聊。 |
+| AI 评分一直失败 | 检查 DeepSeek key 是否过期、`DEEPSEEK_BASE_URL` 是否可达。|
+| 浏览器没有通知 | 首页加载时浏览器会请求权限，需在地址栏允许；非 https/localhost 环境下 Notification API 受限。|
 
 ## 致谢
 
@@ -158,16 +155,20 @@ docs/assets/         README 图片与公开素材
 
 ## English
 
-WeChat Radar is a local-first intelligence dashboard for WeChat groups. It turns noisy group chats into daily briefings, cross-group topics, link intelligence, mentions, and per-group reports.
+Heartbeat is a local-first emotional dashboard for WeChat private chats. It reads your one-on-one history and surfaces who nourishes you, who drains you, and which conversations are worth revisiting.
 
 ### Features
 
-- Daily dashboard for messages, links, tools, anomalies, and people
-- Codex CLI powered topic clustering by date
-- Link intelligence with generated titles and deduplication
-- Per-group daily reports with copy-friendly output
-- Local SQLite storage by default
-- Light and dark themes
+- Today's heartbeat: top 3-5 contacts surfaced by AI scoring
+- Nourish / drain marks on every session (manual + AI auto-label)
+- Emotion trajectory chart per contact
+- Key events: apologies, promises, conflicts, care moments
+- Local SQLite storage at `~/.heartbeat/heart.db`
+- Browser notifications for dormant high-nourish contacts and new important sessions
+
+### AI
+
+Heartbeat depends on the DeepSeek API for session scoring and event extraction. Configure `DEEPSEEK_API_KEY` in `.env.local`. **Chat content from your private chats will be sent to DeepSeek servers** — make sure you accept that.
 
 ### Install
 
@@ -176,10 +177,11 @@ git clone https://github.com/joeseesun/wechat-radar.git
 cd wechat-radar
 pnpm install
 pnpm rebuild better-sqlite3
+cp .env.example .env.local   # edit DEEPSEEK_API_KEY
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The first run redirects to `/setup`, where you can configure your WeChat display names and privacy confirmation, or enable demo mode.
+Open [http://localhost:3000](http://localhost:3000) and finish `/setup` first.
 
 ### Requirements
 
@@ -189,11 +191,11 @@ Open [http://localhost:3000](http://localhost:3000). The first run redirects to 
 - [ ] Node.js 20+
 - [ ] pnpm
 - [ ] wx-cli initialized and running
-- [ ] Optional: Codex CLI for better topic/link summaries
+- [ ] DeepSeek API key
 
 ### Privacy
 
-By default, runtime data is stored locally under `~/.wechat-radar/`. The app does not upload your chat database. You are responsible for using it in a way that respects WeChat rules, local laws, group privacy expectations, and organizational compliance.
+By default, runtime data is stored locally under `~/.heartbeat/`. The app does **not** upload your chat database itself, but AI scoring/event extraction sends individual private-chat snippets to DeepSeek's API. You are responsible for using it in a way that respects WeChat rules, local laws, the other party's privacy expectations, and organizational compliance.
 
 Safety guidance:
 
@@ -201,6 +203,7 @@ Safety guidance:
 - Use this project for read-only historical chat access.
 - Do not use it for Moments, likes, comments, sending messages, adding friends, profile changes, or any other write/social action.
 - The tested WeChat version is `4.1.9.58`; newer versions may carry unknown account risk and are not recommended for unverified testing.
+- Private chats involve another person — think carefully before running AI analysis on their words.
 
 ### Troubleshooting
 
@@ -208,8 +211,9 @@ Safety guidance:
 | --- | --- |
 | wx daemon is not running | Run `wx daemon start`. |
 | better-sqlite3 fails to load | Run `pnpm rebuild better-sqlite3`. |
-| No dashboard data | Finish `/setup`, confirm `wx sessions --json` works, then click rescan. |
-| Topic radar is empty | Open the date or click build topics; make sure `codex` is available. |
+| Home page empty | Finish `/setup`, ensure `DEEPSEEK_API_KEY` is set, then click rescan. |
+| AI scoring fails | Check the DeepSeek key and `DEEPSEEK_BASE_URL` reachability. |
+| No browser notifications | Allow notifications in the address bar; Notification API is restricted outside https/localhost. |
 
 ## License
 
