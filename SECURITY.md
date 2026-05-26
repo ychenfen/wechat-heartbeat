@@ -8,7 +8,9 @@ This project is for learning, research, personal evaluation, and non-commercial 
 
 ## Local data
 
-The most sensitive asset is your local SQLite database. Keep it outside synced folders and do not publish it. The default path is `~/.wechat-radar/radar.db`.
+The most sensitive asset is your local SQLite database. Keep it outside synced folders and do not publish it. The default path is `~/.heartbeat/heart.db`.
+
+Your DeepSeek API key lives in `.env.local` (covered by `.gitignore`). Treat it like a secret. The code reads it only via `process.env.DEEPSEEK_API_KEY` — never write the literal key into any committed file.
 
 ## WeChat usage boundary
 

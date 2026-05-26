@@ -2,7 +2,9 @@
 
 ## 中文
 
-WeChat Radar 仅供学习、研究、个人评估和非商业实验使用。使用本项目即表示你理解并接受以下风险边界。
+心电图（Heartbeat）仅供学习、研究、个人评估和非商业实验使用。使用本项目即表示你理解并接受以下风险边界。
+
+本项目涉及把私聊片段发送到第三方 LLM API（默认 DeepSeek）做情感分析。该上传是产品核心机制的一部分，使用即代表你接受。如不能接受，请勿使用。
 
 ### 非商业用途
 
@@ -37,7 +39,8 @@ WeChat Radar 仅供学习、研究、个人评估和非商业实验使用。使�
 - 聊天记录、群名、成员昵称、链接、图片缓存、导出文件和摘要都可能包含敏感信息。
 - 不要把真实数据库、截图、日志、导出内容、模型输入输出或配置文件上传到公开仓库。
 - 你需要自行确认已获得必要授权，并符合当地法律、平台条款、组织制度和群成员隐私预期。
-- 如果把数据交给 LLM、Codex CLI 或其它第三方工具处理，你需要自行评估第三方数据处理风险。
+- 心电图默认会把会话片段发送到 DeepSeek API 做评分、事件抽取和首页推荐。你需要自行评估 DeepSeek 的数据处理政策与你的隐私底线。
+- 如果你切换到其它 LLM 后端或本地模型，仍需自行评估对应的数据处理风险。
 
 ### 用户自行承担责任
 
@@ -53,7 +56,9 @@ WeChat Radar 仅供学习、研究、个人评估和非商业实验使用。使�
 
 ## English
 
-WeChat Radar is provided only for learning, research, personal evaluation, and non-commercial experimentation. By using this project, you acknowledge and accept the boundaries below.
+Heartbeat (心电图) is provided only for learning, research, personal evaluation, and non-commercial experimentation. By using this project, you acknowledge and accept the boundaries below.
+
+This project sends private-chat snippets to a third-party LLM API (DeepSeek by default) for emotion analysis. That upload is a core part of the product mechanism. Use of this project constitutes acceptance of that data flow. If you cannot accept it, do not use the project.
 
 ### Non-commercial use only
 
@@ -87,7 +92,8 @@ WeChat Radar is provided only for learning, research, personal evaluation, and n
 - Chat records, group names, member nicknames, links, image caches, exports, and summaries may contain sensitive information.
 - Do not upload real databases, screenshots, logs, exports, model inputs/outputs, or configuration files to public repositories.
 - You are responsible for obtaining permissions and complying with laws, platform terms, organizational policies, and group member privacy expectations.
-- If you send data to LLMs, Codex CLI, or other third-party tools, you are responsible for assessing third-party data handling risk.
+- Heartbeat sends conversation snippets to the DeepSeek API by default for scoring, event extraction, and homepage recommendation. You are responsible for assessing DeepSeek's data handling policies against your own privacy expectations.
+- If you switch to a different LLM backend or a local model, you remain responsible for assessing the corresponding data handling risk.
 
 ### User responsibility and no warranty
 
