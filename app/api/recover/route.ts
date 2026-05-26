@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { DATA_DIR } from '@/lib/config';
+import { DATA_DIR } from '@/lib/config-store';
 import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 

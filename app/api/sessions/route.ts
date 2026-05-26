@@ -5,7 +5,7 @@ import { cache, CK } from '@/lib/cache';
 import { listGroups, listAllTags, listFavorites } from '@/lib/groups';
 import { effectiveGroupIds } from '@/lib/group-classifier';
 import { db } from '@/lib/db';
-import { readConfig } from '@/lib/config';
+import { readConfig } from '@/lib/config-store';
 
 export const dynamic = 'force-dynamic';
 
