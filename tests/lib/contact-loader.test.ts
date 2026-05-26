@@ -24,6 +24,7 @@ describe('syncContacts', () => {
       { chat: 'Alice', username: 'alice_id', is_group: false, chat_type: 'private', timestamp: 1700000000 },
       { chat: 'Group A', username: 'group_id', is_group: true, chat_type: 'group', timestamp: 1700000000 },
       { chat: '公众号X', username: 'gh_test', is_group: false, chat_type: 'official_account', timestamp: 1700000000 },
+      { chat: '客服系统', username: '12345@openim', chat_type: 'private', is_group: false, timestamp: 1700000000 },
     ]);
     await syncContacts(db);
     const rows = db.prepare('SELECT * FROM contact').all();
